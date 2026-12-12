@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,8 @@ import local.files.explorer.install.InstallStatus
 import local.files.explorer.root.RootShell
 import local.files.explorer.settings.SettingsRepository
 import local.files.explorer.settings.ThemeMode
+import local.files.explorer.ui.adaptive.LocalAdaptive
+import local.files.explorer.ui.adaptive.rememberAdaptive
 import local.files.explorer.ui.install.ExternalInstallActions
 import local.files.explorer.ui.install.ExternalInstallContent
 import local.files.explorer.ui.install.ExternalInstallUi
@@ -51,7 +54,10 @@ class InstallActivity : ComponentActivity() {
             val status by ApkInstaller.status.collectAsState()
             BackHandler { vm.dismiss() }
             FileManagerTheme(theme) {
-                ExternalInstallContent(vm.ui.copy(status = status), vm)
+                // Fold state, so the permission list keeps off the hinge when opened from another app.
+                CompositionLocalProvider(LocalAdaptive provides rememberAdaptive(this@InstallActivity)) {
+                    ExternalInstallContent(vm.ui.copy(status = status), vm)
+                }
             }
             androidx.compose.runtime.LaunchedEffect(vm.finished) { if (vm.finished) finish() }
         }

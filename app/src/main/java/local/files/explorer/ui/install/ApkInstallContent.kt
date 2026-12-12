@@ -2,6 +2,7 @@ package local.files.explorer.ui.install
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,13 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +82,8 @@ fun ApkInstallContent(
                 OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Close") }
             }
             else -> {
+                var showPermissions by rememberSaveable(info.packageName, info.filePath) { mutableStateOf(false) }
+                if (showPermissions) ApkPermissionsDialog(info) { showPermissions = false }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -97,7 +107,7 @@ fun ApkInstallContent(
                     Fact("Requires", "Android ${sdkName(info.minSdk)}+ · targets ${sdkName(info.targetSdk)}")
                     Fact("Size", Format.size(info.sizeBytes) + if (info.isBundle) " · ${info.splitCount} split APKs" else "")
                     if (info.obbCount > 0) Fact("OBB", "${info.obbCount} expansion file(s) not installed automatically")
-                    Fact("Permissions", "${info.permissionCount} requested")
+                    PermissionsFact(info) { showPermissions = true }
                 }
                 Spacer(Modifier.height(16.dp))
                 when (status) {
@@ -156,5 +166,37 @@ private fun Fact(k: String, v: String, highlight: Boolean = false) {
     Row {
         Text(k, Modifier.width(96.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(v, style = MaterialTheme.typography.bodyMedium, color = if (highlight) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/**
+ * "N requested", shown as a link: tapping it opens the full list of permissions the APK asks for.
+ * With no permissions there is nothing to list, so the text stays plain.
+ */
+@Composable
+private fun PermissionsFact(info: ApkInfo, onOpen: () -> Unit) {
+    val n = info.permissionCount
+    val text = "$n requested"
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Permissions", Modifier.width(96.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (n > 0) {
+            Row(
+                Modifier.clip(RoundedCornerShape(6.dp))
+                    .clickable(onClickLabel = "Show the permissions this app asks for", role = Role.Button, onClick = onOpen)
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                    .testTag("apkPermissionsLink"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.Underline, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("View list", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            }
+        } else {
+            Text(text, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }

@@ -18,6 +18,8 @@ data class ApkInfo(
     val splitCount: Int = 1,
     val obbCount: Int = 0,
     val permissionCount: Int = 0,
+    /** Names of the permissions the APK requests (uses-permission), as listed on the permission list. */
+    val permissions: List<String> = emptyList(),
 ) {
     val isBundle: Boolean get() = splitCount > 1
 }

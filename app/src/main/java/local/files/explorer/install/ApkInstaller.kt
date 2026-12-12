@@ -87,7 +87,8 @@ object ApkInstaller {
             icon = runCatching { app?.loadIcon(pm)?.toBitmap(192) }.getOrNull(),
             splitCount = splitCount,
             obbCount = obbCount,
-            permissionCount = info.requestedPermissions?.size ?: 0,
+            permissionCount = info.requestedPermissions?.distinct()?.size ?: 0,
+            permissions = info.requestedPermissions?.distinct() ?: emptyList(),
         )
     }
 

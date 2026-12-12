@@ -6,7 +6,7 @@ rooted phone can browse the whole file system.
 
 > Not affiliated with or endorsed by Google. Android is a trademark of Google LLC.
 
-- **Package:** `local.files.explorer` · **Version:** 0.5.0 · **minSdk** 26 (Android 8) · **targetSdk** 35 (Android 15)
+- **Package:** `local.files.explorer` · **Version:** 0.5.1 · **minSdk** 26 (Android 8) · **targetSdk** 35 (Android 15)
 - **Stack:** Kotlin, Jetpack Compose, Material 3, DataStore, libsu (root), zip4j, Apache Commons Compress, XZ for Java
 - **Licence:** Apache-2.0
 
@@ -27,7 +27,7 @@ rooted phone can browse the whole file system.
 - **Browsing** – internal storage, SD/USB volumes and any folder through Android's picker; breadcrumbs, list or grid, sorting, hidden files, thumbnails for images, videos and APKs; go to a typed path.
 - **File operations** – copy, move, rename, delete, new folder, multi-select, share, open with, properties. Long copies run in a foreground service with progress and Cancel; name conflicts offer Replace, Skip or Keep both.
 - **Archives** – browse zip, 7z, tar, tar.gz/xz/bz2, gz and xz like folders; extract all or a selection; create ZIP or 7z (optionally AES-encrypted). Entry names are sanitised against path traversal and zip bombs are guarded against.
-- **APKs** – open .apk, .apks, .xapk and .apkm: app info (label, package, version, SDK levels), browse and extract entries with binary-XML decoding, and install through Android's package installer (or silently with root). Other apps can hand APKs to it with **Open with** or **Share**.
+- **APKs** – open .apk, .apks, .xapk and .apkm: app info (label, package, version, SDK levels), browse and extract entries with binary-XML decoding, and install through Android's package installer (or silently with root). The installer's permission count is a link to the full list of requested permissions, with dangerous ones first. Other apps can hand APKs to it with **Open with** or **Share**.
 - **Root (optional)** – a Root tab that browses `/` through `su`, read-only by default; writes and `/system` remount need explicit, warned opt-in. Rooted volume mount/unmount.
 - **.nomedia** – add or remove `.nomedia` on any folder; optional "Respect .nomedia" privacy mode.
 - **Fold-aware layout** – on an unfolded foldable or tablet: navigation rail, folder tree beside contents, and dual pane with drag-to-copy; nothing is placed on the hinge.

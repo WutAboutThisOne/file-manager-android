@@ -2,6 +2,12 @@
 # Newest first. Add a "## <version> — <date>" header and "- " bullets for each release;
 # the About screen reads this file as-is.
 
+## 0.5.1 — 2026-12-11
+- APK installer: tap the permission count ("N requested") to see every permission the app asks for
+- The permission list shows each permission's name and description from Android, plus its full permission name
+- Dangerous (runtime) permissions are listed first and marked; special access and unknown or custom permissions get their own sections
+- Works in the installer opened from inside File Manager and when an APK is opened from another app; back returns to the installer
+
 ## 0.5.0 — 2026-11-21
 - Renamed from Folio Files to File Manager. It's the same app: it updates in place and keeps your settings
 - Now open source under the Apache License 2.0
