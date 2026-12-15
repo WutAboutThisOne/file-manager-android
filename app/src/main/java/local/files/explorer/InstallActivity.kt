@@ -142,6 +142,11 @@ class InstallViewModel(app: Application) : AndroidViewModel(app), ExternalInstal
             }
             r.onSuccess { (pkg, info) ->
                 ui = ui.copy(fileName = pkg.displayName, info = info, loading = false, error = null)
+                val installed = runCatching { local.files.explorer.install.InstalledVersions.check(ctx, info) }.getOrNull()
+                ui = ui.copy(
+                    installed = installed,
+                    canOpenInstalled = local.files.explorer.install.InstalledAppLauncher.launchIntent(ctx.packageManager, info.packageName) != null,
+                )
                 // Root only matters if it's already known to be granted; don't trigger a su prompt just for this.
                 rootGranted = RootShell.state.value.isGranted
                 ui = ui.copy(rootAvailable = rootGranted)
@@ -159,11 +164,6 @@ class InstallViewModel(app: Application) : AndroidViewModel(app), ExternalInstal
         ui = ui.copy(canInstallUnknown = can, explainer = !can && !rootGranted && !explained && ui.info != null)
     }
 
-    fun onResume() {
-        val can = ApkInstaller.canInstall(ctx)
-        ui = ui.copy(canInstallUnknown = can)
-        if (can) ui = ui.copy(explainer = false)
-    }
 
     override fun explainerContinue() {
         explained = true
@@ -193,16 +193,39 @@ class InstallViewModel(app: Application) : AndroidViewModel(app), ExternalInstal
     }
 
     override fun openInstalled() {
-        if (ApkInstaller.status.value !is InstallStatus.Success) return
+        val alreadyThere = ui.installed?.blocksInstall == true
+        if (ApkInstaller.status.value !is InstallStatus.Success && !alreadyThere) return
         val pkg = ui.info?.packageName ?: return
         // Leave the install sheet behind, like the system installer does.
         if (local.files.explorer.install.InstalledAppLauncher.open(ctx, pkg)) finished = true
         else ui = ui.copy(canOpen = false)
     }
 
+    fun onResume() {
+        val can = ApkInstaller.canInstall(ctx)
+        ui = ui.copy(canInstallUnknown = can)
+        if (can) ui = ui.copy(explainer = false)
+        refreshInstalled()
+    }
+
+    /**
+     * 0.5.2: re-check what's installed when the sheet comes back to the foreground, e.g. after Android's
+     * confirmation dialog closed or the app was installed/uninstalled elsewhere.
+     */
+    private fun refreshInstalled() {
+        val info = ui.info ?: return
+        val installed = runCatching { local.files.explorer.install.InstalledVersions.check(ctx, info) }.getOrNull()
+        ui = ui.copy(
+            installed = installed,
+            canOpenInstalled = local.files.explorer.install.InstalledAppLauncher.launchIntent(ctx.packageManager, info.packageName) != null,
+        )
+        if (ApkInstaller.status.value is InstallStatus.Success) ui = ui.copy(canOpen = canOpenInstalled())
+    }
+
     override fun dismiss() {
         val s = ApkInstaller.status.value
         if (s is InstallStatus.Installing) return // the session is still being written
+        if (s == InstallStatus.WaitingForConfirmation) return // Android's confirmation dialog is in front; don't close behind it
         finished = true
     }
 

@@ -128,6 +128,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vm.onResume()
+        vm.refreshApkInstalled()
     }
 
     private fun launch(intent: Intent, fallback: Intent?) {

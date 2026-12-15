@@ -170,7 +170,12 @@ sealed interface Dialog {
     data class Transfer(val toOther: Boolean, val items: List<FileEntry>, val destLabel: String) : Dialog
 }
 
-data class ApkSheet(val file: File, val info: ApkInfo? = null, val loading: Boolean = true, val error: String? = null)
+data class ApkSheet(
+    val file: File, val info: ApkInfo? = null, val loading: Boolean = true, val error: String? = null,
+    /** 0.5.2: comparison with the installed app of the same package. */
+    val installed: local.files.explorer.install.InstalledCheck? = null,
+    val canOpenInstalled: Boolean = false,
+)
 
 sealed interface UiEvent {
     data class Launch(val intent: Intent, val fallback: Intent? = null) : UiEvent
@@ -1062,8 +1067,24 @@ class MainViewModel(app: Application, initial: AppSettings) : AndroidViewModel(a
             apkSheet = ApkSheet(file)
             canInstallUnknown = ApkInstaller.canInstall(ctx)
             val r = runCatching { ApkInstaller.inspect(ctx, file) }
-            apkSheet = ApkSheet(file, r.getOrNull(), false, r.exceptionOrNull()?.message)
+            val info = r.getOrNull()
+            apkSheet = ApkSheet(file, info, false, r.exceptionOrNull()?.message).withInstalled(file)
         }
+    }
+
+    private fun ApkSheet.withInstalled(file: File): ApkSheet {
+        val i = info ?: return this
+        val installed = runCatching { local.files.explorer.install.InstalledVersions.check(ctx, i, file.path.takeIf { !i.isBundle }) }.getOrNull()
+        return copy(
+            installed = installed,
+            canOpenInstalled = local.files.explorer.install.InstalledAppLauncher.launchIntent(ctx.packageManager, i.packageName) != null,
+        )
+    }
+
+    /** 0.5.2: re-check what's installed, e.g. when the app comes back from Android's confirmation dialog. */
+    fun refreshApkInstalled() {
+        val s = apkSheet ?: return
+        apkSheet = s.withInstalled(s.file)
     }
 
     fun installApk(root: Boolean) {
@@ -1071,11 +1092,17 @@ class MainViewModel(app: Application, initial: AppSettings) : AndroidViewModel(a
         viewModelScope.launch {
             if (root) ApkInstaller.installWithRoot(ctx, s.file) else ApkInstaller.install(ctx, s.file)
             val info = runCatching { ApkInstaller.inspect(ctx, s.file) }.getOrNull()
-            if (info != null && apkSheet?.file == s.file) apkSheet = apkSheet?.copy(info = info)
+            if (info != null && apkSheet?.file == s.file) apkSheet = apkSheet?.copy(info = info)?.withInstalled(s.file)
         }
     }
 
-    fun closeApk() { apkSheet = null; ApkInstaller.reset() }
+    fun closeApk() {
+        // 0.5.2: while Android's confirmation dialog is in front, a stray dismiss (e.g. back) must not close the sheet
+        // behind it, or the result would arrive with nothing left to show it.
+        val st = ApkInstaller.status.value
+        if (st is local.files.explorer.install.InstallStatus.Installing || st == local.files.explorer.install.InstallStatus.WaitingForConfirmation) return
+        apkSheet = null; ApkInstaller.reset()
+    }
 
     /** 0.5.2: true right after a successful install when the app has a launcher screen. */
     fun canOpenInstalledApk(): Boolean {
@@ -1087,7 +1114,8 @@ class MainViewModel(app: Application, initial: AppSettings) : AndroidViewModel(a
     /** 0.5.2: "Open" on the install sheet: start the installed app and close the sheet. */
     fun openInstalledApk() {
         val pkg = apkSheet?.info?.packageName ?: return
-        if (!canOpenInstalledApk()) return
+        val alreadyThere = apkSheet?.installed?.blocksInstall == true && apkSheet?.canOpenInstalled == true
+        if (!canOpenInstalledApk() && !alreadyThere) return
         if (local.files.explorer.install.InstalledAppLauncher.open(ctx, pkg)) closeApk()
     }
 

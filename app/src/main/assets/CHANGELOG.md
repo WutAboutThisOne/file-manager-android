@@ -8,6 +8,11 @@
 - Works in the installer opened from inside File Manager and when an APK is opened from another app
 - Targets Android 16 (API 36); the edge-to-edge layout and back gesture behave as before
 - Fixed the permission list on the installer sometimes staying on its loading spinner
+- APK installer: if the same version is already installed, the sheet now says "This version is already installed" and offers Open and Close instead of Install
+- If a newer version is already installed, it says which one and offers Open; if an older version is installed, it shows "Update from …" and an Update button
+- If the installed app was signed with a different key, the sheet says so instead of trying an update that would fail
+- Updating File Manager itself to a newer version shows a note that it will close and restart to finish the update
+- If Android cancels or refuses an install, the sheet stays open and says why, instead of closing without a message
 
 ## 0.5.1 — 2026-12-11
 - APK installer: tap the permission count ("N requested") to see every permission the app asks for

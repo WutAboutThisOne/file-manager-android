@@ -72,6 +72,10 @@ fun ApkInstallContent(
     /** 0.5.2: true when the installed app has a launcher screen, so "Open" can start it. */
     canOpen: Boolean = false,
     onOpen: () -> Unit = {},
+    /** 0.5.2: how this APK compares with the installed app of the same package (null = not checked). */
+    installed: local.files.explorer.install.InstalledCheck? = null,
+    /** 0.5.2: the already-installed app has a launcher screen, so "Open" can start it. */
+    canOpenInstalled: Boolean = false,
 ) {
     Column(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 20.dp)) {
         when {
@@ -131,7 +135,24 @@ fun ApkInstallContent(
                             OpenInstalledButton(onOpen)
                         }
                     }
-                    else -> {
+                    else -> if (installed != null && installed.blocksInstall && status !is InstallStatus.Failure) {
+                        AlreadyInstalledBlock(installed, canOpenInstalled, onOpen, onDismiss)
+                    } else {
+                        if (installed?.relation == local.files.explorer.install.InstallRelation.UPDATE) {
+                            Text(
+                                "Update from ${installed.installedLabel()}",
+                                style = MaterialTheme.typography.titleSmall, modifier = Modifier.testTag("apkUpdateFrom"),
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        if (installed?.self == true && installed.relation == local.files.explorer.install.InstallRelation.UPDATE) {
+                            Text(
+                                "This updates File Manager itself. It will close and restart to finish the update.",
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag("apkSelfUpdateNote"),
+                            )
+                            Spacer(Modifier.height(12.dp))
+                        }
                         if (status is InstallStatus.Failure) {
                             Text(status.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.height(8.dp))
@@ -151,17 +172,22 @@ fun ApkInstallContent(
                             Spacer(Modifier.height(12.dp))
                             Button(onClick = onOpenUnknownSources, modifier = Modifier.fillMaxWidth()) { Text("Allow installs") }
                         } else {
-                            Button(onClick = onInstall, modifier = Modifier.fillMaxWidth()) { Text("Install") }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                "Android's installer will show whether this is a new install or an update before anything changes.",
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            val update = installed?.relation == local.files.explorer.install.InstallRelation.UPDATE
+                            Button(onClick = onInstall, modifier = Modifier.fillMaxWidth()) { Text(if (update) "Update" else "Install") }
+                            if (!update) {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "Android's installer will show whether this is a new install or an update before anything changes.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                         if (rootAvailable) {
                             Spacer(Modifier.height(8.dp))
+                            val updateRoot = installed?.relation == local.files.explorer.install.InstallRelation.UPDATE
                             FilledTonalButton(onClick = onInstallRoot, modifier = Modifier.fillMaxWidth()) {
-                                Icon(Icons.Rounded.AdminPanelSettings, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Install silently with root")
+                                Icon(Icons.Rounded.AdminPanelSettings, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+                                Text(if (updateRoot) "Update silently with root" else "Install silently with root")
                             }
                         }
                     }
@@ -216,5 +242,53 @@ private fun PermissionsFact(info: ApkInfo, onOpen: () -> Unit) {
 private fun OpenInstalledButton(onOpen: () -> Unit) {
     Button(onClick = onOpen, modifier = Modifier.fillMaxWidth().testTag("apkOpenInstalled")) {
         Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Open")
+    }
+}
+
+/**
+ * 0.5.2: the same or a newer version is already installed (or the installed app has a different signature).
+ * Says so and offers Open (if the app has a launcher screen) and Close instead of Install.
+ */
+@Composable
+private fun AlreadyInstalledBlock(
+    installed: local.files.explorer.install.InstalledCheck,
+    canOpen: Boolean,
+    onOpen: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val title = when (installed.relation) {
+        local.files.explorer.install.InstallRelation.NEWER_INSTALLED -> "A newer version (${installed.installedLabel()}) is already installed"
+        local.files.explorer.install.InstallRelation.SIGNATURE_MISMATCH -> "A version signed with a different key is already installed"
+        else -> "This version is already installed"
+    }
+    Column(Modifier.testTag("apkAlreadyInstalled")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.tertiary)
+            Spacer(Modifier.width(8.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall)
+        }
+        if (installed.relation != local.files.explorer.install.InstallRelation.NEWER_INSTALLED) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Installed: ${installed.installedLabel()}",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (installed.relation == local.files.explorer.install.InstallRelation.SIGNATURE_MISMATCH) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "This file can't update it. To install this file, uninstall the installed app first.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Close") }
+            if (canOpen) {
+                Button(onClick = onOpen, modifier = Modifier.weight(1f).testTag("apkOpenInstalled")) {
+                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Open")
+                }
+            }
+        }
     }
 }

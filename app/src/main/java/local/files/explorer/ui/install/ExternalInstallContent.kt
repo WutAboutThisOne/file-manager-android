@@ -47,6 +47,9 @@ data class ExternalInstallUi(
     val explainer: Boolean = false,
     /** 0.5.2: the installed app can be started, so the sheet offers "Open" after a successful install. */
     val canOpen: Boolean = false,
+    /** 0.5.2: comparison with the installed app of the same package. */
+    val installed: local.files.explorer.install.InstalledCheck? = null,
+    val canOpenInstalled: Boolean = false,
 )
 
 interface ExternalInstallActions {
@@ -99,6 +102,7 @@ fun ExternalInstallContent(ui: ExternalInstallUi, actions: ExternalInstallAction
                         ui.info, ui.loading, ui.error, ui.status, ui.canInstallUnknown, ui.rootAvailable,
                         actions::install, actions::installRoot, actions::openUnknownSources, actions::dismiss,
                         canOpen = ui.canOpen, onOpen = actions::openInstalled,
+                        installed = ui.installed, canOpenInstalled = ui.canOpenInstalled,
                     )
                 }
             }

@@ -681,6 +681,7 @@ private fun ApkSheetHost(vm: MainViewModel) {
             // Re-checked whenever the install status changes (status is read above).
             canOpen = status is local.files.explorer.install.InstallStatus.Success && vm.canOpenInstalledApk(),
             onOpen = vm::openInstalledApk,
+            installed = s.installed, canOpenInstalled = s.canOpenInstalled,
         )
     }
 }

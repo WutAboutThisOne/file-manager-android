@@ -180,14 +180,14 @@ object ApkInstaller {
             PackageInstaller.STATUS_SUCCESS -> _status.value = InstallStatus.Success("App installed")
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-                _status.value = if (s == PackageInstaller.STATUS_FAILURE_ABORTED) InstallStatus.Failure("Install cancelled")
+                _status.value = if (s == PackageInstaller.STATUS_FAILURE_ABORTED) InstallStatus.Failure("Install was cancelled")
                 else InstallStatus.Failure(friendly(s, msg))
             }
         }
     }
 
     private fun friendly(status: Int, msg: String?): String = when (status) {
-        PackageInstaller.STATUS_FAILURE_CONFLICT -> "Conflicts with an installed app (different signature?)"
+        PackageInstaller.STATUS_FAILURE_CONFLICT -> "Couldn't install: it conflicts with the installed app (different signature, or a downgrade)"
         PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "Not compatible with this device"
         PackageInstaller.STATUS_FAILURE_INVALID -> "The package is invalid or corrupt"
         PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough storage"
