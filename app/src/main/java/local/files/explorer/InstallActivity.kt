@@ -99,7 +99,14 @@ class InstallViewModel(app: Application) : AndroidViewModel(app), ExternalInstal
 
     init {
         IncomingInstall.cleanupStale(app)
-        viewModelScope.launch { ApkInstaller.status.collect { if (it is InstallStatus.Success) release() } }
+        viewModelScope.launch {
+            ApkInstaller.status.collect {
+                if (it is InstallStatus.Success) {
+                    release()
+                    ui = ui.copy(canOpen = canOpenInstalled())
+                }
+            }
+        }
     }
 
     fun handle(intent: Intent?) {
@@ -177,6 +184,20 @@ class InstallViewModel(app: Application) : AndroidViewModel(app), ExternalInstal
     override fun installRoot() {
         val p = current ?: return
         viewModelScope.launch { ApkInstaller.installWithRoot(ctx, p.file, p.isBundle) }
+    }
+
+    /** Only once the install succeeded, and only if the app has a launcher screen. */
+    private fun canOpenInstalled(): Boolean {
+        val pkg = ui.info?.packageName ?: return false
+        return local.files.explorer.install.InstalledAppLauncher.launchIntent(ctx.packageManager, pkg) != null
+    }
+
+    override fun openInstalled() {
+        if (ApkInstaller.status.value !is InstallStatus.Success) return
+        val pkg = ui.info?.packageName ?: return
+        // Leave the install sheet behind, like the system installer does.
+        if (local.files.explorer.install.InstalledAppLauncher.open(ctx, pkg)) finished = true
+        else ui = ui.copy(canOpen = false)
     }
 
     override fun dismiss() {

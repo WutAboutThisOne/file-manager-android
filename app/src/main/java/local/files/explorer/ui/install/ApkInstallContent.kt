@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -68,6 +69,9 @@ fun ApkInstallContent(
     onOpenUnknownSources: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 0.5.2: true when the installed app has a launcher screen, so "Open" can start it. */
+    canOpen: Boolean = false,
+    onOpen: () -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 20.dp)) {
         when {
@@ -117,9 +121,15 @@ fun ApkInstallContent(
                         LinearProgressIndicator(progress = { status.progress }, modifier = Modifier.fillMaxWidth())
                     }
                     InstallStatus.WaitingForConfirmation -> Text("Confirm the install in the system dialog…", style = MaterialTheme.typography.bodyMedium)
-                    is InstallStatus.Success -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.tertiary)
-                        Spacer(Modifier.width(8.dp)); Text(status.message, style = MaterialTheme.typography.titleSmall)
+                    is InstallStatus.Success -> Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.tertiary)
+                            Spacer(Modifier.width(8.dp)); Text(status.message, style = MaterialTheme.typography.titleSmall)
+                        }
+                        if (canOpen) {
+                            Spacer(Modifier.height(16.dp))
+                            OpenInstalledButton(onOpen)
+                        }
                     }
                     else -> {
                         if (status is InstallStatus.Failure) {
@@ -198,5 +208,13 @@ private fun PermissionsFact(info: ApkInfo, onOpen: () -> Unit) {
         } else {
             Text(text, style = MaterialTheme.typography.bodyMedium)
         }
+    }
+}
+
+/** "Open": starts the app that was just installed. Hidden when the app has no launcher screen. */
+@Composable
+private fun OpenInstalledButton(onOpen: () -> Unit) {
+    Button(onClick = onOpen, modifier = Modifier.fillMaxWidth().testTag("apkOpenInstalled")) {
+        Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Open")
     }
 }

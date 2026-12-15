@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -81,11 +82,14 @@ fun ApkPermissionsScreen(
 ) {
     val context = LocalContext.current
     var list by remember(info.packageName, info.permissions) { mutableStateOf(resolved) }
-    LaunchedEffect(info.packageName, info.permissions, resolved) {
+    // produceState (unlike LaunchedEffect) restarts if the composition is torn down and set up again, e.g. when the
+    // dialog window attaches, so the lookup can't be cancelled and leave the spinner up for good.
+    val loaded by produceState(resolved, info.packageName, info.permissions, resolved) {
         if (resolved == null) {
-            list = withContext(Dispatchers.IO) { RequestedPermissions.resolve(context.packageManager, info.permissions) }
+            value = withContext(Dispatchers.IO) { RequestedPermissions.resolve(context.packageManager, info.permissions) }
         }
     }
+    if (resolved == null) list = loaded
     Surface(modifier.fillMaxSize().testTag("apkPermissionsScreen"), color = MaterialTheme.colorScheme.surface) {
         FoldAwarePane {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {

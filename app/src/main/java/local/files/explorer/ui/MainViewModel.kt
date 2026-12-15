@@ -1077,6 +1077,20 @@ class MainViewModel(app: Application, initial: AppSettings) : AndroidViewModel(a
 
     fun closeApk() { apkSheet = null; ApkInstaller.reset() }
 
+    /** 0.5.2: true right after a successful install when the app has a launcher screen. */
+    fun canOpenInstalledApk(): Boolean {
+        val pkg = apkSheet?.info?.packageName ?: return false
+        if (ApkInstaller.status.value !is local.files.explorer.install.InstallStatus.Success) return false
+        return local.files.explorer.install.InstalledAppLauncher.launchIntent(ctx.packageManager, pkg) != null
+    }
+
+    /** 0.5.2: "Open" on the install sheet: start the installed app and close the sheet. */
+    fun openInstalledApk() {
+        val pkg = apkSheet?.info?.packageName ?: return
+        if (!canOpenInstalledApk()) return
+        if (local.files.explorer.install.InstalledAppLauncher.open(ctx, pkg)) closeApk()
+    }
+
     // ---- APK contents & info (0.4.0) ------------------------------------------
 
     /** Browse an APK or split bundle like a zip (compiled XML is shown decoded). */

@@ -17,6 +17,15 @@
          the system installer itself shows Install vs. Update. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:node="remove" />
 
+    <!-- 0.5.2: the install sheet's "Open" button needs to find the installed app's launcher screen.
+         Only apps with a home-screen icon become visible; no broad package permission. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <!-- Long copies/moves run in a foreground service with a progress notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />

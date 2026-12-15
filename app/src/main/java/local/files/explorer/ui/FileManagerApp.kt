@@ -678,6 +678,9 @@ private fun ApkSheetHost(vm: MainViewModel) {
             canInstallUnknown = vm.canInstallUnknown, rootAvailable = vm.rootState.isGranted,
             onInstall = { vm.installApk(false) }, onInstallRoot = { vm.installApk(true) },
             onOpenUnknownSources = vm::openUnknownSources, onDismiss = vm::closeApk,
+            // Re-checked whenever the install status changes (status is read above).
+            canOpen = status is local.files.explorer.install.InstallStatus.Success && vm.canOpenInstalledApk(),
+            onOpen = vm::openInstalledApk,
         )
     }
 }

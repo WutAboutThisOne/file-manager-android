@@ -3,6 +3,7 @@ package local.files.explorer.ui
 import android.content.pm.PackageManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -61,6 +62,8 @@ class ApkPermissionsUiTest {
         compose.onNodeWithTag("apkPermissionsLink").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("apkPermissionsScreen").assertIsDisplayed()
+        // The list is resolved on a background thread, so wait for it instead of asserting straight away.
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Dangerous permissions (1)").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Dangerous permissions (1)").assertIsDisplayed() // POST_NOTIFICATIONS is a runtime permission
         compose.onNodeWithText("Special access", substring = true).assertIsDisplayed()
         compose.onNodeWithText("android.permission.MANAGE_EXTERNAL_STORAGE").assertExists()

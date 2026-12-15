@@ -45,6 +45,8 @@ data class ExternalInstallUi(
     val canInstallUnknown: Boolean = false,
     val rootAvailable: Boolean = false,
     val explainer: Boolean = false,
+    /** 0.5.2: the installed app can be started, so the sheet offers "Open" after a successful install. */
+    val canOpen: Boolean = false,
 )
 
 interface ExternalInstallActions {
@@ -54,6 +56,8 @@ interface ExternalInstallActions {
     fun explainerContinue() {}
     fun explainerNotNow() {}
     fun dismiss() {}
+    /** 0.5.2: launch the installed app. */
+    fun openInstalled() {}
 }
 
 /** The APK sheet on its own, over whatever app sent the file (the activity is translucent). */
@@ -94,6 +98,7 @@ fun ExternalInstallContent(ui: ExternalInstallUi, actions: ExternalInstallAction
                     ApkInstallContent(
                         ui.info, ui.loading, ui.error, ui.status, ui.canInstallUnknown, ui.rootAvailable,
                         actions::install, actions::installRoot, actions::openUnknownSources, actions::dismiss,
+                        canOpen = ui.canOpen, onOpen = actions::openInstalled,
                     )
                 }
             }

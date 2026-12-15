@@ -2,6 +2,12 @@
 # Newest first. Add a "## <version> — <date>" header and "- " bullets for each release;
 # the About screen reads this file as-is.
 
+## 0.5.2 — 2026-12-15
+- APK installer: after "App installed" there's now an Open button that starts the app you just installed
+- Open is hidden for apps that have no home-screen icon (for example service-only apps)
+- Works in the installer opened from inside File Manager and when an APK is opened from another app
+- Fixed the permission list on the installer sometimes staying on its loading spinner
+
 ## 0.5.1 — 2026-12-11
 - APK installer: tap the permission count ("N requested") to see every permission the app asks for
 - The permission list shows each permission's name and description from Android, plus its full permission name
