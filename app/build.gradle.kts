@@ -25,12 +25,12 @@ val releaseKeyPassword: String = signingProps.getProperty("keyPassword") ?: rele
 
 android {
     namespace = "local.files.explorer"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "local.files.explorer"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 13
         versionName = "0.5.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

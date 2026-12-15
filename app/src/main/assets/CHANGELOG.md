@@ -6,6 +6,7 @@
 - APK installer: after "App installed" there's now an Open button that starts the app you just installed
 - Open is hidden for apps that have no home-screen icon (for example service-only apps)
 - Works in the installer opened from inside File Manager and when an APK is opened from another app
+- Targets Android 16 (API 36); the edge-to-edge layout and back gesture behave as before
 - Fixed the permission list on the installer sometimes staying on its loading spinner
 
 ## 0.5.1 — 2026-12-11

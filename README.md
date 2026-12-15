@@ -6,7 +6,7 @@ rooted phone can browse the whole file system.
 
 > Not affiliated with or endorsed by Google. Android is a trademark of Google LLC.
 
-- **Package:** `local.files.explorer` · **Version:** 0.5.2 · **minSdk** 26 (Android 8) · **targetSdk** 35 (Android 15)
+- **Package:** `local.files.explorer` · **Version:** 0.5.2 · **minSdk** 26 (Android 8) · **targetSdk** 36 (Android 16)
 - **Stack:** Kotlin, Jetpack Compose, Material 3, DataStore, libsu (root), zip4j, Apache Commons Compress, XZ for Java
 - **Licence:** Apache-2.0
 
